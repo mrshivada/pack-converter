@@ -1,4 +1,4 @@
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -8,51 +8,24 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 48px 16px 72px;
   -webkit-font-smoothing: antialiased;
-  position: relative;
-  overflow-x: hidden;
 }
 
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  width: 520px;
-  height: 520px;
-  border-radius: 50%;
-  filter: blur(130px);
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.22;
+button, input, select {
+  font: inherit;
+  color: inherit;
 }
 
-body::before {
-  top: -140px;
-  left: calc(50% - 420px);
-  background: radial-gradient(circle, #3b82f6 0%, #6366f1 55%, transparent 75%);
-  animation: driftA 18s ease-in-out infinite alternate;
+:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
 }
 
-body::after {
-  bottom: -160px;
-  right: calc(50% - 420px);
-  background: radial-gradient(circle, #8b5cf6 0%, #06b6d4 55%, transparent 75%);
-  animation: driftB 22s ease-in-out infinite alternate;
-}
-
-@keyframes driftA {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(60px, 40px) scale(1.08); }
-}
-
-@keyframes driftB {
-  0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(-50px, -45px) scale(1.1); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
 }
