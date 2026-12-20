@@ -3,69 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Modpack Version Converter</title>
- <link rel="stylesheet" href="css/variables.css?v=2" />
- <link rel="stylesheet" href="css/reset.css?v=2" />
- <link rel="stylesheet" href="css/main.css?v=2" />
+  <title>PackConverter — Modpack Version Converter</title>
+  <link rel="stylesheet" href="css/variables.css?v=3" />
+  <link rel="stylesheet" href="css/reset.css?v=3" />
+  <link rel="stylesheet" href="css/main.css?v=3" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 </head>
 <body>
-  <div class="container">
-    <div class="bento-top">
-      <div class="card dropzone" id="dropzone">
-        <input type="file" id="fileInput" accept=".mrpack,.zip,.rar" />
-        <div class="dropzone-badge">Modrinth API v2 · SHA-1</div>
-        <div class="dropzone-title">Modpack Yükle</div>
-        <div class="dropzone-sub">.mrpack veya .zip dosyasını sürükleyip bırakın ya da tıklayın</div>
-        <span class="btn-pill">Dosya Seç</span>
-
-        <div class="file-info" id="fileInfo">
-          <span id="infoName"></span>
-          <span id="infoMods"></span>
-          <span id="infoDetected"></span>
-        </div>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <h1>PackConverter</h1>
       </div>
-
-      <div class="card card-center">
-        <div class="card-title">Sürüm Dönüştürücü</div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="currentVersion">Mevcut Sürüm</label>
-            <input type="text" id="currentVersion" placeholder="1.20.1" />
-          </div>
-          <div class="field">
-            <label for="targetVersion">Hedef Sürüm</label>
-            <input type="text" id="targetVersion" placeholder="1.21.1" />
-          </div>
-        </div>
-        <div class="quick-versions">
-          <button type="button" class="chip" data-ver="1.21.4">1.21.4</button>
-          <button type="button" class="chip" data-ver="1.21.1">1.21.1</button>
-          <button type="button" class="chip" data-ver="1.20.4">1.20.4</button>
-          <button type="button" class="chip" data-ver="1.20.1">1.20.1</button>
-        </div>
+      <div class="topbar-meta">
+        <span class="pill">Modrinth API v2</span>
+        <span class="pill">SHA-1</span>
+        <a href="https://github.com/mrshivada/pack-converter" target="_blank" rel="noopener" class="pill pill-link">GitHub</a>
       </div>
+    </header>
 
-      <div class="bento-right">
-        <div class="card card-loader">
-          <label for="loaderSelect" class="mini-label">Mod Loader</label>
-          <select id="loaderSelect">
-            <option value="fabric">Fabric</option>
-            <option value="neoforge">NeoForge</option>
-            <option value="forge">Forge</option>
-            <option value="quilt">Quilt</option>
-          </select>
-          <div class="online-status">
-            <span class="dot"></span> İstemci tarafı · Güvenli
+    <div class="notice" id="noticeBox"></div>
+
+    <main class="workspace">
+      <!-- Sol Kontrol Paneli -->
+      <aside class="sidebar">
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept=".mrpack,.zip,.rar" />
+          <div class="dropzone-icon">↑</div>
+          <div class="dropzone-title">.mrpack veya .zip bırakın</div>
+          <div class="dropzone-sub">veya dosya seçmek için tıklayın</div>
+          <div class="file-info" id="fileInfo">
+            <span id="infoName"></span>
+            <span id="infoMods"></span>
+            <span id="infoDetected"></span>
           </div>
         </div>
 
-        <div class="card card-action">
-          <div class="mini-label">İşlemi Başlat</div>
-          <div class="action-bar">
-            <span class="action-hint">ZIP çıktısı</span>
-            <button type="button" class="btn-yellow" id="convertBtn" disabled>DÖNÜŞTÜR</button>
+        <div class="controls">
+          <div class="field-row">
+            <div class="field">
+              <label for="currentVersion">Mevcut Sürüm</label>
+              <input type="text" id="currentVersion" placeholder="1.20.1" />
+            </div>
+            <div class="field">
+              <label for="targetVersion">Hedef Sürüm</label>
+              <input type="text" id="targetVersion" placeholder="1.21.1" />
+            </div>
           </div>
+
+          <div class="quick-versions">
+            <button type="button" class="chip" data-ver="1.21.4">1.21.4</button>
+            <button type="button" class="chip" data-ver="1.21.1">1.21.1</button>
+            <button type="button" class="chip" data-ver="1.20.4">1.20.4</button>
+            <button type="button" class="chip" data-ver="1.20.1">1.20.1</button>
+          </div>
+
+          <div class="field">
+            <label for="loaderSelect">Mod Loader</label>
+            <select id="loaderSelect">
+              <option value="fabric">Fabric</option>
+              <option value="neoforge">NeoForge</option>
+              <option value="forge">Forge</option>
+              <option value="quilt">Quilt</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn-primary" id="convertBtn" disabled>
+            Dönüştürmeyi Başlat
+          </button>
+
           <div class="progress-wrap" id="progressWrap">
             <div class="progress-meta">
               <span id="progressText">Hazırlanıyor...</span>
@@ -76,57 +83,63 @@
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </aside>
 
-    <div class="notice" id="noticeBox"></div>
-
-    <div class="card results-section" id="resultsSection">
-      <div class="stats-bar">
-        <div class="card-title-inline">Dönüştürme Durumu</div>
-        <div class="tabs">
-          <button type="button" class="tab active" data-filter="all">Tümü (<span id="countAll">0</span>)</button>
-          <button type="button" class="tab" data-filter="ok">Başarılı (<span id="countOk">0</span>)</button>
-          <button type="button" class="tab" data-filter="err">Eksik (<span id="countErr">0</span>)</button>
+      <!-- Sağ İçerik Alanı -->
+      <section class="content">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Toplam Mod</span>
+            <strong class="stat-value" id="countAll">0</strong>
+          </div>
+          <div class="stat-card stat-ok">
+            <span class="stat-label">Dönüştürülen</span>
+            <strong class="stat-value" id="countOk">0</strong>
+          </div>
+          <div class="stat-card stat-err">
+            <span class="stat-label">Eksik / Hatalı</span>
+            <strong class="stat-value" id="countErr">0</strong>
+          </div>
         </div>
-        <button type="button" class="link-yellow" id="downloadBtn" disabled>
-          ZIP İndir →
-        </button>
-      </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Mod</th>
-              <th>Durum</th>
-              <th>Detay</th>
-            </tr>
-          </thead>
-          <tbody id="resultsBody"></tbody>
-        </table>
-      </div>
-    </div>
+        <div class="panel results-section active" id="resultsSection">
+          <div class="panel-header">
+            <div class="tabs">
+              <button type="button" class="tab active" data-filter="all">Tümü</button>
+              <button type="button" class="tab" data-filter="ok">Başarılı</button>
+              <button type="button" class="tab" data-filter="err">Eksik</button>
+            </div>
+            <button type="button" class="btn-download" id="downloadBtn" disabled>
+              ZIP İndir
+            </button>
+          </div>
 
-    <details id="logDetails" class="card">
-      <summary>İşlem Günlüğü</summary>
-      <div class="log-box" id="logBox">Bekleniyor...</div>
-    </details>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mod Dosyası</th>
+                  <th style="width:90px;">Durum</th>
+                  <th>Detay</th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+                <tr class="empty-row">
+                  <td colspan="3">Dönüştürme başlatıldığında mod durumları burada listelenir.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
-    <footer class="footer-bar">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <strong>PackConverter</strong>
-      </div>
-      <div class="footer-links">
-        <span>Modrinth API v2</span>
-        <span>JSZip</span>
-        <span>Web Crypto SHA-1</span>
-        <a href="https://github.com/mrshivada/pack-converter" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </footer>
+        <details id="logDetails" class="log-panel">
+          <summary>İşlem Günlüğü</summary>
+          <div class="log-box" id="logBox">Bekleniyor...</div>
+        </details>
+      </section>
+    </main>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>
