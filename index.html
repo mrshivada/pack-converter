@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modpack Version Converter</title>
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/reset.css" />
+  <link rel="stylesheet" href="css/main.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Modpack Version Converter</h1>
+      <span>Modrinth API v2 · SHA-1</span>
+    </header>
+
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".mrpack,.zip,.rar" />
+      <div class="dropzone-title">.mrpack veya .zip dosyasını sürükleyip bırakın</div>
+      <div class="dropzone-sub">veya seçmek için tıklayın (işlemler tarayıcıda yapılır, sunucuya yüklenmez)</div>
+      <div class="file-info" id="fileInfo">
+        <span id="infoName"></span>
+        <span id="infoMods"></span>
+        <span id="infoDetected"></span>
+      </div>
+    </div>
+
+    <div class="notice" id="noticeBox"></div>
+
+    <div class="panel">
+      <div class="grid-3">
+        <div class="field">
+          <label for="currentVersion">Mevcut Sürüm</label>
+          <input type="text" id="currentVersion" placeholder="1.20.1" />
+        </div>
+        <div class="field">
+          <label for="targetVersion">Hedef Sürüm</label>
+          <input type="text" id="targetVersion" placeholder="1.21.1" />
+        </div>
+        <div class="field">
+          <label for="loaderSelect">Loader</label>
+          <select id="loaderSelect">
+            <option value="fabric">Fabric</option>
+            <option value="neoforge">NeoForge</option>
+            <option value="forge">Forge</option>
+            <option value="quilt">Quilt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="quick-versions">
+        <span>Hedef hızlı seç:</span>
+        <button type="button" class="chip" data-ver="1.21.4">1.21.4</button>
+        <button type="button" class="chip" data-ver="1.21.1">1.21.1</button>
+        <button type="button" class="chip" data-ver="1.20.4">1.20.4</button>
+        <button type="button" class="chip" data-ver="1.20.1">1.20.1</button>
+      </div>
+
+      <button class="btn" id="convertBtn" disabled>Dönüştürmeyi Başlat</button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-meta">
+          <span id="progressText">Hazırlanıyor...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel results-section" id="resultsSection">
+      <div class="stats-bar">
+        <div class="tabs">
+          <button type="button" class="tab active" data-filter="all">Tümü (<span id="countAll">0</span>)</button>
+          <button type="button" class="tab" data-filter="ok">Dönüştürülen (<span id="countOk">0</span>)</button>
+          <button type="button" class="tab" data-filter="err">Bulunamayan (<span id="countErr">0</span>)</button>
+        </div>
+        <button type="button" class="btn btn-secondary" id="downloadBtn" disabled>
+          ZIP İndir
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mod</th>
+              <th>Durum</th>
+              <th>Detay</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details id="logDetails">
+      <summary>İşlem Günlüğü</summary>
+      <div class="log-box" id="logBox">Bekleniyor...</div>
+    </details>
+
+    <footer>Tüm işlemler istemci tarafında JSZip, Web Crypto API ve Modrinth API v2 ile gerçekleştirilir.</footer>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
