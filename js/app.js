@@ -4,6 +4,7 @@ import { resolveHashes, getProjectVersions, downloadFileBlob } from './api.js';
 import { sha1Hex, parseModpackArchive, triggerDownload } from './archive.js';
 
 const MAX_HISTORY = 5;
+const CONCURRENCY = 5; 
 const DB_NAME = 'PackConverterDB';
 const STORE_NAME = 'history';
 
@@ -267,45 +268,53 @@ async function runConversion() {
 
     let okCount = 0;
     let errCount = 0;
+    let doneCount = 0;
+    let cursor = 0;
 
-    for (let i = 0; i < state.entries.length; i++) {
-      const entry = state.entries[i];
-      setProgress(i + 1, state.entries.length, `Processing: ${entry.name}`);
+    async function worker() {
+      while (cursor < state.entries.length) {
+        const idx = cursor++;
+        const entry = state.entries[idx];
 
-      const matchedVer = entry.sha1 ? versionMap[entry.sha1] : null;
-      if (!matchedVer) {
-        errCount++;
-        state.modResults.push({ name: entry.name, status: 'err', detail: 'No Modrinth hash match' });
-        reportLines.push(`[MISSING] ${entry.name} -> Not found on Modrinth`);
-        renderTable(state.modResults, state.filter);
-        continue;
-      }
-
-      try {
-        const versions = await getProjectVersions(matchedVer.project_id, loader, tgtVer);
-        if (!versions.length) {
+        const matchedVer = entry.sha1 ? versionMap[entry.sha1] : null;
+        if (!matchedVer) {
           errCount++;
-          state.modResults.push({ name: entry.name, status: 'err', detail: `No ${tgtVer} (${loader}) version` });
-          reportLines.push(`[MISSING] ${entry.name} (${matchedVer.project_id}) -> No ${tgtVer} / ${loader} version found`);
-          renderTable(state.modResults, state.filter);
-          continue;
+          state.modResults.push({ name: entry.name, status: 'err', detail: 'No Modrinth hash match' });
+          reportLines.push(`[MISSING] ${entry.name} -> Not found on Modrinth`);
+        } else {
+          try {
+            const versions = await getProjectVersions(matchedVer.project_id, loader, tgtVer);
+            if (!versions.length) {
+              errCount++;
+              state.modResults.push({ name: entry.name, status: 'err', detail: `No ${tgtVer} (${loader}) version` });
+              reportLines.push(`[MISSING] ${entry.name} (${matchedVer.project_id}) -> No ${tgtVer} / ${loader} version found`);
+            } else {
+              const primaryFile = versions[0].files.find(f => f.primary) || versions[0].files[0];
+              const jarBlob = await downloadFileBlob(primaryFile.url);
+
+              modsFolder.file(primaryFile.filename, jarBlob);
+              okCount++;
+              state.modResults.push({ name: entry.name, status: 'ok', detail: primaryFile.filename });
+              reportLines.push(`[OK]      ${entry.name} -> ${primaryFile.filename}`);
+            }
+          } catch (err) {
+            errCount++;
+            state.modResults.push({ name: entry.name, status: 'warn', detail: err.message });
+            reportLines.push(`[ERROR]   ${entry.name} -> ${err.message}`);
+          }
         }
 
-        const primaryFile = versions[0].files.find(f => f.primary) || versions[0].files[0];
-        const jarBlob = await downloadFileBlob(primaryFile.url);
-
-        modsFolder.file(primaryFile.filename, jarBlob);
-        okCount++;
-        state.modResults.push({ name: entry.name, status: 'ok', detail: primaryFile.filename });
-        reportLines.push(`[OK]      ${entry.name} -> ${primaryFile.filename}`);
-      } catch (err) {
-        errCount++;
-        state.modResults.push({ name: entry.name, status: 'warn', detail: err.message });
-        reportLines.push(`[ERROR]   ${entry.name} -> ${err.message}`);
+        doneCount++;
+        setProgress(doneCount, state.entries.length, `Processing (${doneCount}/${state.entries.length}): ${entry.name}`);
+        renderTable(state.modResults, state.filter);
       }
-
-      renderTable(state.modResults, state.filter);
     }
+
+    const workers = Array.from(
+      { length: Math.min(CONCURRENCY, state.entries.length) },
+      () => worker()
+    );
+    await Promise.all(workers);
 
     reportLines.push('');
     reportLines.push('----------------------------------------');
