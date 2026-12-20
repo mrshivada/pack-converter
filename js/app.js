@@ -3,6 +3,8 @@ import { elements, log, clearLog, showNotice, setProgress, renderTable } from '.
 import { resolveHashes, getProjectVersions, downloadFileBlob } from './api.js';
 import { sha1Hex, parseModpackArchive, triggerDownload } from './archive.js';
 
+const MAX_HISTORY = 5;
+
 const state = {
   file: null,
   entries: [],
@@ -12,7 +14,60 @@ const state = {
   filter: 'all',
   zipBlob: null,
   outputName: 'converted-modpack.zip',
+  history: [],
 };
+
+const historySection = document.getElementById('historySection');
+const historyList = document.getElementById('historyList');
+
+function addConversionToHistory(oldName, oldVersion, newVersion, zipBlob, outputFilename) {
+  state.history.unshift({
+    oldName,
+    oldVersion,
+    newVersion,
+    zipBlob,
+    outputFilename,
+  });
+
+  if (state.history.length > MAX_HISTORY) {
+    state.history.pop();
+  }
+
+  renderHistory();
+}
+
+function renderHistory() {
+  if (!historySection || !historyList) return;
+
+  if (state.history.length === 0) {
+    historySection.style.display = 'none';
+    return;
+  }
+
+  historySection.style.display = 'block';
+  historyList.innerHTML = '';
+
+  state.history.forEach(item => {
+    const li = document.createElement('li');
+    li.className = 'history-item';
+
+    const info = document.createElement('span');
+    info.className = 'history-info';
+    info.innerHTML = `${item.oldName} ${item.oldVersion} <strong>-&gt;</strong> ${item.newVersion}`;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-download';
+    btn.textContent = 'Download';
+    btn.addEventListener('click', () => {
+      triggerDownload(item.zipBlob, item.outputFilename);
+    });
+
+    li.appendChild(info);
+    li.appendChild(btn);
+    historyList.appendChild(li);
+  });
+}
 
 function bindEvents() {
   elements.dropzone.addEventListener('click', () => elements.fileInput.click());
@@ -66,16 +121,16 @@ async function handleFile(file) {
 
   const ext = file.name.split('.').pop().toLowerCase();
   if (ext === 'rar') {
-    showNotice('RAR arşivleri tarayıcı içinde açılamaz. Lütfen dosyayı .zip formatına çevirip tekrar yükleyin.');
+    showNotice('RAR archives cannot be opened in the browser. Please convert the file to .zip format and upload it again.');
     return;
   }
   if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    showNotice('Sadece .mrpack veya .zip dosyaları desteklenir.');
+    showNotice('Only .mrpack or .zip files are supported.');
     return;
   }
 
   clearLog();
-  log(`Dosya okunuyor: ${file.name}`);
+  log(`Reading file: ${file.name}`);
 
   try {
     const parsed = await parseModpackArchive(file);
@@ -87,22 +142,22 @@ async function handleFile(file) {
     if (parsed.detectedLoader) elements.loaderSelect.value = parsed.detectedLoader;
 
     if (state.entries.length === 0) {
-      showNotice('Arşiv içinde herhangi bir mod (.jar) bulunamadı.');
+      showNotice('No mods (.jar) were found inside the archive.');
       return;
     }
 
     elements.infoName.textContent = file.name;
-    elements.infoMods.textContent = `${state.entries.length} mod`;
+    elements.infoMods.textContent = `${state.entries.length} mods`;
     elements.infoDetected.textContent = state.detectedVersion
-      ? `Algılanan: ${state.detectedVersion} (${state.detectedLoader || '?'})`
-      : 'Sürüm manuel girilmeli';
+      ? `Detected: ${state.detectedVersion} (${state.detectedLoader || '?'})`
+      : 'Enter version manually';
 
     elements.fileInfo.classList.add('active');
     elements.convertBtn.disabled = false;
-    log(`${state.entries.length} mod hazır.`);
+    log(`${state.entries.length} mods ready.`);
   } catch (err) {
-    log(`Hata: ${err.message}`);
-    showNotice(`Dosya okunamadı: ${err.message}`);
+    log(`Error: ${err.message}`);
+    showNotice(`Failed to read file: ${err.message}`);
   }
 }
 
@@ -112,12 +167,12 @@ async function runConversion() {
   const loader = elements.loaderSelect.value;
 
   if (!curVer || !tgtVer) {
-    showNotice('Lütfen hem mevcut sürümü hem de hedef sürümü girin.');
+    showNotice('Please enter both the current version and the target version.');
     return;
   }
 
   if (state.detectedVersion && state.detectedVersion !== curVer) {
-    showNotice(`Uyarı: Modpack manifest sürümü (${state.detectedVersion}) girdiğiniz sürümle (${curVer}) uyuşmuyor. Devam ediliyor.`);
+    showNotice(`Warning: Modpack manifest version (${state.detectedVersion}) does not match your entered version (${curVer}). Continuing anyway.`);
   } else {
     showNotice('');
   }
@@ -129,8 +184,7 @@ async function runConversion() {
   elements.logDetails.open = true;
 
   try {
-    // 1. SHA-1 Hashing
-    setProgress(0, state.entries.length, 'SHA-1 hash değerleri hesaplanıyor...');
+    setProgress(0, state.entries.length, 'Calculating SHA-1 hashes...');
     for (let i = 0; i < state.entries.length; i++) {
       const entry = state.entries[i];
       if (!entry.sha1 && entry.fileObj) {
@@ -138,25 +192,23 @@ async function runConversion() {
         entry.sha1 = await sha1Hex(buf);
       }
       if ((i + 1) % 5 === 0 || i === state.entries.length - 1) {
-        setProgress(i + 1, state.entries.length, `Hash hesaplandı (${i + 1}/${state.entries.length})`);
+        setProgress(i + 1, state.entries.length, `Hashed (${i + 1}/${state.entries.length})`);
       }
     }
 
-    // 2. Bulk Modrinth Lookup
     const hashes = state.entries.map(e => e.sha1).filter(Boolean);
-    log(`Modrinth API v2 üzerinden ${hashes.length} hash sorgulanıyor...`);
+    log(`Querying ${hashes.length} hashes via Modrinth API v2...`);
     const versionMap = await resolveHashes(hashes);
 
-    // 3. Download & Package
     const outZip = new JSZip();
     const modsFolder = outZip.folder('mods');
     const reportLines = [
-      'Modpack Version Converter Raporu',
-      `Kaynak Dosya : ${state.file.name}`,
-      `Mevcut Sürüm : ${curVer}`,
-      `Hedef Sürüm  : ${tgtVer}`,
-      `Loader       : ${loader}`,
-      `Tarih        : ${new Date().toLocaleString('tr-TR')}`,
+      'Modpack Version Converter Report',
+      `Source File    : ${state.file.name}`,
+      `Current Version: ${curVer}`,
+      `Target Version : ${tgtVer}`,
+      `Loader         : ${loader}`,
+      `Date           : ${new Date().toLocaleString('en-US')}`,
       '----------------------------------------',
       '',
     ];
@@ -166,13 +218,13 @@ async function runConversion() {
 
     for (let i = 0; i < state.entries.length; i++) {
       const entry = state.entries[i];
-      setProgress(i + 1, state.entries.length, `İşleniyor: ${entry.name}`);
+      setProgress(i + 1, state.entries.length, `Processing: ${entry.name}`);
 
       const matchedVer = entry.sha1 ? versionMap[entry.sha1] : null;
       if (!matchedVer) {
         errCount++;
-        state.modResults.push({ name: entry.name, status: 'err', detail: 'Modrinth hash eşleşmesi yok' });
-        reportLines.push(`[YOK] ${entry.name} -> Modrinth üzerinde bulunamadı`);
+        state.modResults.push({ name: entry.name, status: 'err', detail: 'No Modrinth hash match' });
+        reportLines.push(`[MISSING] ${entry.name} -> Not found on Modrinth`);
         renderTable(state.modResults, state.filter);
         continue;
       }
@@ -181,8 +233,8 @@ async function runConversion() {
         const versions = await getProjectVersions(matchedVer.project_id, loader, tgtVer);
         if (!versions.length) {
           errCount++;
-          state.modResults.push({ name: entry.name, status: 'err', detail: `${tgtVer} (${loader}) sürümü yok` });
-          reportLines.push(`[YOK] ${entry.name} (${matchedVer.project_id}) -> ${tgtVer} / ${loader} sürümü bulunamadı`);
+          state.modResults.push({ name: entry.name, status: 'err', detail: `No ${tgtVer} (${loader}) version` });
+          reportLines.push(`[MISSING] ${entry.name} (${matchedVer.project_id}) -> No ${tgtVer} / ${loader} version found`);
           renderTable(state.modResults, state.filter);
           continue;
         }
@@ -193,11 +245,11 @@ async function runConversion() {
         modsFolder.file(primaryFile.filename, jarBlob);
         okCount++;
         state.modResults.push({ name: entry.name, status: 'ok', detail: primaryFile.filename });
-        reportLines.push(`[OK]  ${entry.name} -> ${primaryFile.filename}`);
+        reportLines.push(`[OK]      ${entry.name} -> ${primaryFile.filename}`);
       } catch (err) {
         errCount++;
         state.modResults.push({ name: entry.name, status: 'warn', detail: err.message });
-        reportLines.push(`[HATA] ${entry.name} -> ${err.message}`);
+        reportLines.push(`[ERROR]   ${entry.name} -> ${err.message}`);
       }
 
       renderTable(state.modResults, state.filter);
@@ -205,20 +257,22 @@ async function runConversion() {
 
     reportLines.push('');
     reportLines.push('----------------------------------------');
-    reportLines.push(`Toplam: ${state.entries.length} | Dönüştürülen: ${okCount} | Bulunamayan/Hatalı: ${errCount}`);
+    reportLines.push(`Total: ${state.entries.length} | Converted: ${okCount} | Missing/Failed: ${errCount}`);
     outZip.file(REPORT_FILENAME, reportLines.join('\n'));
 
-    setProgress(state.entries.length, state.entries.length, 'ZIP paketi oluşturuluyor...');
+    setProgress(state.entries.length, state.entries.length, 'Creating ZIP package...');
     state.zipBlob = await outZip.generateAsync({ type: 'blob' });
     const baseName = state.file.name.replace(/\.(mrpack|zip)$/i, '');
     state.outputName = `${baseName}-${tgtVer}-${loader}.zip`;
 
+    addConversionToHistory(state.file.name, curVer, tgtVer, state.zipBlob, state.outputName);
+
     elements.downloadBtn.disabled = false;
-    setProgress(state.entries.length, state.entries.length, `Tamamlandı — ${okCount} dönüştürüldü, ${errCount} eksik`);
-    log(`Bitti. ${state.outputName} indirilmeye hazır.`);
+    setProgress(state.entries.length, state.entries.length, `Done — ${okCount} converted, ${errCount} missing`);
+    log(`Finished. ${state.outputName} is ready to download.`);
   } catch (err) {
-    log(`Kritik hata: ${err.message}`);
-    showNotice(`İşlem başarısız: ${err.message}`);
+    log(`Critical error: ${err.message}`);
+    showNotice(`Process failed: ${err.message}`);
   } finally {
     elements.convertBtn.disabled = false;
   }
