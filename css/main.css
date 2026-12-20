@@ -3,21 +3,27 @@
   max-width: 720px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+  position: relative;
+  z-index: 1;
 }
 
 header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 16px;
+  padding: 0 4px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 header h1 {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  background: linear-gradient(180deg, #ffffff 0%, rgba(226, 232, 240, 0.78) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 header span {
@@ -26,21 +32,31 @@ header span {
   font-family: var(--font-mono);
 }
 
-/* Dropzone */
-.dropzone {
-  background: var(--surface);
-  border: 1px dashed var(--border-strong);
+.dropzone,
+.panel,
+details {
+  background: var(--glass-bg);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  padding: 36px 20px;
+  box-shadow: var(--glass-highlight), var(--glass-shadow);
+}
+
+.dropzone {
+  border-style: dashed;
+  border-color: var(--glass-border-strong);
+  padding: 38px 24px;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .dropzone:hover,
 .dropzone.dragover {
-  border-color: var(--text-muted);
-  background: var(--surface-hover);
+  background: var(--glass-bg-hover);
+  border-color: rgba(147, 197, 253, 0.5);
+  transform: translateY(-1px);
 }
 
 .dropzone input {
@@ -48,6 +64,7 @@ header span {
 }
 
 .dropzone-title {
+  font-size: 15px;
   font-weight: 500;
   color: var(--text);
   margin-bottom: 4px;
@@ -60,14 +77,14 @@ header span {
 
 .file-info {
   display: none;
-  margin-top: 14px;
+  margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-muted);
   justify-content: center;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
@@ -77,10 +94,7 @@ header span {
 
 /* Panel & Form */
 .panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 20px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -108,24 +122,32 @@ header span {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
+  padding-left: 2px;
 }
 
 .field input,
 .field select {
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: var(--glass-input);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  padding: 8px 10px;
+  padding: 9px 12px;
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 13px;
   outline: none;
-  transition: border-color 0.15s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.field select option {
+  background: #0f172a;
+  color: var(--text);
 }
 
 .field input:focus,
 .field select:focus {
-  border-color: var(--text-muted);
+  border-color: rgba(147, 197, 253, 0.55);
+  background: rgba(15, 23, 42, 0.6);
 }
 
 .quick-versions {
@@ -142,57 +164,60 @@ header span {
 }
 
 .chip {
-  background: transparent;
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--glass-border);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 11px;
-  padding: 3px 8px;
-  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  border-radius: 999px;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
 
 .chip:hover {
-  border-color: var(--border-strong);
+  border-color: rgba(167, 139, 250, 0.5);
   color: var(--text);
-  background: var(--surface-hover);
+  background: rgba(167, 139, 250, 0.14);
 }
 
-/* Buttons */
 .btn {
-  background: var(--accent);
-  color: var(--accent-text);
-  border: none;
+  background: var(--accent-grad);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: var(--radius-md);
-  padding: 10px 16px;
+  padding: 11px 16px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 20px rgba(99, 102, 241, 0.2);
+  transition: opacity 0.15s ease, transform 0.15s ease, filter 0.15s ease;
   width: 100%;
 }
 
 .btn:hover:not(:disabled) {
-  opacity: 0.9;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
 .btn:disabled {
-  opacity: 0.4;
+  opacity: 0.38;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn-secondary {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.07);
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
   width: auto;
-  padding: 6px 12px;
+  padding: 6px 14px;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: var(--surface-hover);
-  opacity: 1;
+  background: rgba(255, 255, 255, 0.13);
+  filter: none;
 }
 
 /* Progress */
@@ -216,17 +241,18 @@ header span {
 
 .progress-bar {
   width: 100%;
-  height: 4px;
-  background: var(--bg);
-  border-radius: 2px;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 999px;
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .progress-fill {
   height: 100%;
   width: 0%;
-  background: var(--text);
+  background: var(--accent-grad);
+  border-radius: 999px;
   transition: width 0.2s ease;
 }
 
@@ -252,6 +278,10 @@ header span {
 .tabs {
   display: flex;
   gap: 4px;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .tab {
@@ -259,20 +289,22 @@ header span {
   border: 1px solid transparent;
   color: var(--text-muted);
   font-size: 12px;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
+  padding: 5px 11px;
+  border-radius: 7px;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 
 .tab.active {
-  background: var(--surface-hover);
-  border-color: var(--border);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
   color: var(--text);
 }
 
 .table-wrap {
-  border: 1px solid var(--border);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-md);
+  background: rgba(7, 9, 15, 0.35);
   overflow: hidden;
   max-height: 360px;
   overflow-y: auto;
@@ -285,7 +317,8 @@ table {
 }
 
 thead {
-  background: var(--bg);
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(12px);
   position: sticky;
   top: 0;
   z-index: 1;
@@ -293,15 +326,15 @@ thead {
 
 th {
   text-align: left;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-weight: 500;
   color: var(--text-dim);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   color: var(--text-muted);
   font-family: var(--font-mono);
 }
@@ -318,8 +351,8 @@ tr:last-child td {
 
 .badge {
   display: inline-block;
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
+  padding: 2px 7px;
+  border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
   font-family: var(--font-mono);
@@ -334,8 +367,9 @@ tr:last-child td {
   font-size: 12px;
   color: var(--warn);
   background: var(--warn-bg);
-  border: 1px solid rgba(234, 179, 8, 0.25);
-  padding: 10px 12px;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  padding: 10px 14px;
   border-radius: var(--radius-md);
   display: none;
 }
@@ -345,14 +379,11 @@ tr:last-child td {
 }
 
 details {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
 summary {
-  padding: 10px 14px;
+  padding: 12px 16px;
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
@@ -370,9 +401,9 @@ summary:hover {
 }
 
 .log-box {
-  border-top: 1px solid var(--border);
-  background: var(--bg);
-  padding: 12px 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 9, 15, 0.45);
+  padding: 12px 16px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--text-muted);
@@ -386,5 +417,5 @@ footer {
   font-size: 12px;
   color: var(--text-dim);
   text-align: center;
-  margin-top: 8px;
+  margin-top: 6px;
 }
