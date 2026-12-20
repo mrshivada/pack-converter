@@ -48,21 +48,7 @@
   max-width: 56ch;
 }
 
-/* Notice */
-.notice {
-  display: none;
-  padding: 12px 14px;
-  background: var(--warn-soft);
-  border-left: 3px solid var(--warn);
-  color: var(--warn);
-  font-size: 14px;
-}
-
-.notice.active {
-  display: block;
-}
-
-/* Drop Area (Odak noktası) */
+/* Drop Area */
 .drop-area {
   background: var(--surface);
   border: 1.5px dashed var(--border-strong);
@@ -389,6 +375,50 @@ tr:last-child td {
 .badge-ok { color: var(--ok); background: var(--ok-soft); }
 .badge-err { color: var(--err); background: var(--err-soft); }
 .badge-warn { color: var(--warn); background: var(--warn-soft); }
+
+/* Recent Conversions */
+.history-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+}
+
+.history-info {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.history-info strong {
+  color: var(--copper);
+  margin: 0 4px;
+}
 
 /* Log */
 .log-section summary {
