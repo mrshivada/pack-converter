@@ -4,6 +4,8 @@ import { resolveHashes, getProjectVersions, downloadFileBlob } from './api.js';
 import { sha1Hex, parseModpackArchive, triggerDownload } from './archive.js';
 
 const MAX_HISTORY = 5;
+const DB_NAME = 'PackConverterDB';
+const STORE_NAME = 'history';
 
 const state = {
   file: null,
@@ -20,20 +22,70 @@ const state = {
 const historySection = document.getElementById('historySection');
 const historyList = document.getElementById('historyList');
 
-function addConversionToHistory(oldName, oldVersion, newVersion, zipBlob, outputFilename) {
-  state.history.unshift({
-    oldName,
-    oldVersion,
-    newVersion,
-    zipBlob,
-    outputFilename,
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
   });
+}
 
-  if (state.history.length > MAX_HISTORY) {
-    state.history.pop();
+async function loadHistory() {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const store = tx.objectStore(STORE_NAME);
+    const req = store.getAll();
+    req.onsuccess = () => {
+      state.history = (req.result || []).sort((a, b) => b.id - a.id).slice(0, MAX_HISTORY);
+      renderHistory();
+    };
+  } catch (err) {
+    console.error('History load error:', err);
   }
+}
 
-  renderHistory();
+async function addConversionToHistory(oldName, oldVersion, newVersion, zipBlob, outputFilename) {
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+
+    store.add({
+      oldName,
+      oldVersion,
+      newVersion,
+      zipBlob,
+      outputFilename,
+      createdAt: Date.now(),
+    });
+
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+
+    const allTx = db.transaction(STORE_NAME, 'readwrite');
+    const allStore = allTx.objectStore(STORE_NAME);
+    const getAllReq = allStore.getAll();
+
+    getAllReq.onsuccess = () => {
+      const items = (getAllReq.result || []).sort((a, b) => b.id - a.id);
+      if (items.length > MAX_HISTORY) {
+        items.slice(MAX_HISTORY).forEach(oldItem => allStore.delete(oldItem.id));
+      }
+      state.history = items.slice(0, MAX_HISTORY);
+      renderHistory();
+    };
+  } catch (err) {
+    console.error('History save error:', err);
+  }
 }
 
 function renderHistory() {
@@ -265,7 +317,7 @@ async function runConversion() {
     const baseName = state.file.name.replace(/\.(mrpack|zip)$/i, '');
     state.outputName = `${baseName}-${tgtVer}-${loader}.zip`;
 
-    addConversionToHistory(state.file.name, curVer, tgtVer, state.zipBlob, state.outputName);
+    await addConversionToHistory(state.file.name, curVer, tgtVer, state.zipBlob, state.outputName);
 
     elements.downloadBtn.disabled = false;
     setProgress(state.entries.length, state.entries.length, `Done — ${okCount} converted, ${errCount} missing`);
@@ -279,3 +331,4 @@ async function runConversion() {
 }
 
 bindEvents();
+loadHistory();
