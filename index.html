@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PackConverter → PackLab</title>
-  <meta http-equiv="refresh" content="3; url=https://mrshivada.github.io/PackLab/" />
+  <title>PackConverter — Moving Soon to PackLab</title>
   <style>
     * {
       margin: 0;
@@ -17,102 +16,93 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #0b0d10;
-      color: #f3f4f6;
+      background: radial-gradient(circle at top left, #2c1e16 0%, #16100d 45%, #0d0907 100%);
+      color: #f5ebe0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding: 24px;
     }
 
     .card {
-      max-width: 440px;
+      max-width: 460px;
       width: 100%;
-      padding: 36px 32px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(16px);
+      padding: 40px 32px;
+      border-radius: 20px;
+      background: rgba(212, 163, 115, 0.06);
+      border: 1px solid rgba(212, 163, 115, 0.18);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
       text-align: center;
     }
 
     .badge {
       display: inline-block;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #1bd96a;
-      background: rgba(27, 217, 106, 0.12);
-      border: 1px solid rgba(27, 217, 106, 0.25);
-      padding: 4px 10px;
+      color: #e6b88a;
+      background: rgba(212, 163, 115, 0.14);
+      border: 1px solid rgba(212, 163, 115, 0.3);
+      padding: 5px 12px;
       border-radius: 999px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     h1 {
       font-size: 26px;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
       letter-spacing: -0.02em;
+      color: #faedcd;
     }
 
     p {
       font-size: 14px;
-      line-height: 1.6;
-      color: #9ca3af;
-      margin-bottom: 24px;
+      line-height: 1.65;
+      color: #c7b29e;
+      margin-bottom: 26px;
+    }
+
+    .highlight {
+      color: #f5ebe0;
+      font-weight: 600;
     }
 
     .btn {
       display: inline-block;
       width: 100%;
-      padding: 12px 18px;
-      border-radius: 10px;
-      background: #1bd96a;
-      color: #0b0d10;
+      padding: 13px 18px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #c68b59 0%, #9c6644 100%);
+      color: #140e0a;
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity 0.15s ease;
+      transition: transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn:hover {
-      opacity: 0.9;
+      opacity: 0.92;
+      transform: translateY(-1px);
     }
 
     .note {
-      margin-top: 16px;
+      margin-top: 18px;
       font-size: 12px;
-      color: #6b7280;
+      color: #8f7a68;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <span class="badge">We Moved</span>
-    <h1>PackConverter is now PackLab</h1>
+    <span class="badge">Moving Soon</span>
+    <h1>PackConverter is becoming PackLab</h1>
     <p>
-      Same client-side Minecraft modpack converter — now growing into a full toolkit with new features.
-      Redirecting you in <strong id="count">3</strong> seconds...
+      We are preparing a new home for <span class="highlight">PackConverter</span> — evolving into a full client-side Minecraft modpack toolkit with an analyzer, crash log inspector, and more.
     </p>
-    <a class="btn" id="redirect-link" href="https://mrshivada.github.io/PackLab/">Go to PackLab</a>
-    <div class="note">mrshivada.github.io/PackLab</div>
+    <a class="btn" href="https://github.com/mrshivada/PackLab">Follow PackLab on GitHub</a>
+    <div class="note">Migration in progress · mrshivada/PackLab</div>
   </div>
-
-  <script>
-    const target = "https://mrshivada.github.io/PackLab/" + window.location.search + window.location.hash;
-    document.getElementById("redirect-link").href = target;
-
-    let seconds = 3;
-    const countEl = document.getElementById("count");
-    const timer = setInterval(() => {
-      seconds--;
-      if (seconds <= 0) {
-        clearInterval(timer);
-        window.location.replace(target);
-      } else {
-        countEl.textContent = seconds;
-      }
-    }, 1000);
-  </script>
 </body>
 </html>
